@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# DentalCare — Стоматология клиникасын басқару жүйесі
 
-## Getting Started
+Full-stack веб-платформа: онлайн-запись, админ-панель, Redis кэш, BullMQ фондық тапсырмалар, сыртқы интеграциялар.
 
-First, run the development server:
+## Техникалық стек
+
+- Next.js 14, TypeScript, Tailwind, shadcn/ui
+- SQLite + Prisma (индекстер, триггерлер, транзакциялар)
+- Redis (кэштеу)
+- BullMQ (фондық тапсырмалар)
+- Docker + docker-compose
+- NextAuth.js
+
+## Жылдам іске қосу (локальды)
 
 ```bash
+npm install
+npm run db:setup
+
+# Терминал 1: Redis (Docker)
+docker run -d -p 6379:6379 redis:7-alpine
+
+# Терминал 2: Mock Odoo
+npm run mock-odoo
+
+# Терминал 3: Worker
+npm run worker
+
+# Терминал 4: App
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Docker (барлық сервистер)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+docker-compose up --build
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+Сервистер: `app:3000`, `mock-odoo:4000`, `redis:6379`, `worker`
 
-## Learn More
+## Тестілік аккаунттар
 
-To learn more about Next.js, take a look at the following resources:
+| Рөл | Email | Пароль |
+|-----|-------|--------|
+| Админ | admin@dental.kz | admin123 |
+| Пациент | patient@test.kz | patient123 |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Курс модульдері
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+| Апта | Реализация |
+|------|------------|
+| 1 | `docs/TZ.md`, `docs/architecture.md`, `Dockerfile`, `docker-compose.yml` |
+| 2 | Индекстер, триггерлер (`prisma/triggers.sql`), транзакциялар, Redis кэш, `/api/benchmark/cache` |
+| 3 | BullMQ worker, PDF/Excel есептер, жаппай email, `/admin/reports` |
+| 4 | Odoo mock API, `/api/integrations/odoo/sync`, `/api/webhooks/payment`, `/admin/integrations` |
 
-## Deploy on Vercel
+## API эндпоинттер
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `GET /api/benchmark/cache` — кэш бенчмарк
+- `POST /api/jobs/report` — PDF/Excel есеп (фон)
+- `POST /api/jobs/reminders` — жаппай email (фон)
+- `POST /api/integrations/odoo/sync` — Odoo синхрондау
+- `POST /api/webhooks/payment` — төлем webhook
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+## Құжаттама
+
+- [Техникалық тапсырма](docs/TZ.md)
+- [Архитектура](docs/architecture.md)

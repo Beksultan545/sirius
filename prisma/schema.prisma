@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  password     String
+  name         String
+  phone        String?
+  role         String        @default("PATIENT")
+  createdAt    DateTime      @default(now())
+  appointments Appointment[] @relation("PatientAppointments")
+  doctor       Doctor?
+
+  @@index([role])
+  @@index([createdAt])
+}
+
+model Doctor {
+  id           String        @id @default(cuid())
+  userId       String        @unique
+  user         User          @relation(fields: [userId], references: [id])
+  specialty    String
+  bio          String?
+  experience   Int
+  photo        String?
+  rating       Float         @default(5.0)
+  externalId   String?       @unique
+  appointments Appointment[]
+  schedules    Schedule[]
+
+  @@index([specialty])
+  @@index([rating])
+}
+
+model Appointment {
+  id          String   @id @default(cuid())
+  patientId   String
+  doctorId    String
+  patient     User     @relation("PatientAppointments", fields: [patientId], references: [id])
+  doctor      Doctor   @relation(fields: [doctorId], references: [id])
+  date        DateTime
+  duration    Int      @default(60)
+  service     String
+  status      String   @default("PENDING")
+  notes       String?
+  diagnosis   String?
+  treatment   String?
+  price       Float?
+  paymentId   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([date])
+  @@index([status])
+  @@index([doctorId, date])
+  @@index([patientId, status])
+}
+
+model Schedule {
+  id        String  @id @default(cuid())
+  doctorId  String
+  doctor    Doctor  @relation(fields: [doctorId], references: [id])
+  dayOfWeek Int
+  startTime String
+  endTime   String
+  isActive  Boolean @default(true)
+
+  @@index([doctorId, dayOfWeek])
+}
+
+model PaymentLog {
+  id            String   @id @default(cuid())
+  appointmentId String?
+  externalId    String   @unique
+  amount        Float
+  status        String
+  provider      String   @default("kaspi")
+  rawPayload    String?
+  createdAt     DateTime @default(now())
+
+  @@index([appointmentId])
+  @@index([status])
+}
+
+model IntegrationLog {
+  id        String   @id @default(cuid())
+  source    String
+  action    String
+  status    String
+  message   String?
+  metadata  String?
+  createdAt DateTime @default(now())
+
+  @@index([source, status])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  tableName String
+  action    String
+  recordId  String
+  details   String?
+  createdAt DateTime @default(now())
+
+  @@index([tableName, recordId])
+}

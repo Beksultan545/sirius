@@ -1,0 +1,74 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  mock-odoo:
+    build:
+      context: .
+      target: worker
+    ports:
+      - "4000:4000"
+    environment:
+      MOCK_ODOO_PORT: "4000"
+      ODOO_API_KEY: "odoo_mock_key_123"
+    command: npx tsx src/integrations/mock-odoo-server.ts
+
+  app:
+    build:
+      context: .
+      target: dev
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: "file:./dev.db"
+      REDIS_URL: "redis://redis:6379"
+      NEXTAUTH_SECRET: "dental-clinic-docker-secret-key"
+      NEXTAUTH_URL: "http://localhost:3000"
+      ODOO_API_URL: "http://mock-odoo:4000"
+      ODOO_API_KEY: "odoo_mock_key_123"
+      PAYMENT_WEBHOOK_SECRET: "whsec_dental_clinic_2024"
+      REPORTS_DIR: "/app/reports"
+    volumes:
+      - db_data:/app/prisma
+      - reports_data:/app/reports
+    depends_on:
+      redis:
+        condition: service_healthy
+      mock-odoo:
+        condition: service_started
+    command: >
+      sh -c "npx prisma db push &&
+             npx tsx prisma/seed.ts 2>/dev/null || true &&
+             npx tsx prisma/apply-triggers.ts 2>/dev/null || true &&
+             npm start"
+
+  worker:
+    build:
+      context: .
+      target: worker
+    environment:
+      DATABASE_URL: "file:./dev.db"
+      REDIS_URL: "redis://redis:6379"
+      REPORTS_DIR: "/app/reports"
+    volumes:
+      - db_data:/app/prisma
+      - reports_data:/app/reports
+    depends_on:
+      redis:
+        condition: service_healthy
+      app:
+        condition: service_started
+
+volumes:
+  redis_data:
+  db_data:
+  reports_data:
