@@ -34,6 +34,21 @@ export function Navbar() {
                     Redis
                   </Link>
                 </>
+              ) : session.user.role === 'DOCTOR' ? (
+                <>
+                  <Link href="/doctor/dashboard" className="text-sm text-muted-foreground hover:text-primary">
+                    Кабинет
+                  </Link>
+                  <Link href="/doctor/appointments" className="text-sm text-muted-foreground hover:text-primary">
+                    Приёмы
+                  </Link>
+                  <Link href="/doctor/schedule" className="text-sm text-muted-foreground hover:text-primary hidden sm:inline">
+                    Расписание
+                  </Link>
+                  <Link href="/doctor/patients" className="text-sm text-muted-foreground hover:text-primary hidden sm:inline">
+                    Пациенты
+                  </Link>
+                </>
               ) : session.user.role === 'PATIENT' ? (
                 <>
                   <Link href="/dashboard" className="text-sm text-muted-foreground hover:text-primary">

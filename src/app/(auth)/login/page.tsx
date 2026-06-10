@@ -46,6 +46,8 @@ export default function LoginPage() {
       const session = await sessionRes.json()
       if (session?.user?.role === 'ADMIN') {
         router.push('/admin/dashboard')
+      } else if (session?.user?.role === 'DOCTOR') {
+        router.push('/doctor/dashboard')
       } else {
         router.push('/dashboard')
       }

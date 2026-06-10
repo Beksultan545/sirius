@@ -15,9 +15,17 @@ const createSchema = z.object({
   notes: z.string().optional(),
 })
 
-const updateSchema = z.object({
+const adminUpdateSchema = z.object({
   id: z.string(),
   status: z.enum(['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED']),
+})
+
+const doctorUpdateSchema = z.object({
+  id: z.string(),
+  status: z.enum(['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED']).optional(),
+  diagnosis: z.string().optional(),
+  treatment: z.string().optional(),
+  price: z.number().optional(),
 })
 
 export async function POST(req: NextRequest) {
@@ -72,26 +80,45 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (!session || session.user.role !== 'ADMIN') {
+  if (!session || !['ADMIN', 'DOCTOR'].includes(session.user.role)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
   try {
     const body = await req.json()
-    const data = updateSchema.parse(body)
+
+    if (session.user.role === 'ADMIN') {
+      const data = adminUpdateSchema.parse(body)
+      const appointment = await prisma.appointment.update({
+        where: { id: data.id },
+        data: { status: data.status },
+        include: { doctor: { include: { user: true } }, patient: true },
+      })
+      await invalidateCache(CACHE_KEYS.ADMIN_STATS)
+      await invalidateCachePattern('cache:slots:*')
+      return NextResponse.json(appointment)
+    }
+
+    const data = doctorUpdateSchema.parse(body)
+    const existing = await prisma.appointment.findFirst({
+      where: { id: data.id, doctor: { userId: session.user.id } },
+    })
+    if (!existing) {
+      return NextResponse.json({ error: 'Appointment not found' }, { status: 404 })
+    }
 
     const appointment = await prisma.appointment.update({
       where: { id: data.id },
-      data: { status: data.status },
-      include: {
-        doctor: { include: { user: true } },
-        patient: true,
+      data: {
+        ...(data.status && { status: data.status }),
+        ...(data.diagnosis !== undefined && { diagnosis: data.diagnosis }),
+        ...(data.treatment !== undefined && { treatment: data.treatment }),
+        ...(data.price !== undefined && { price: data.price }),
       },
+      include: { doctor: { include: { user: true } }, patient: true },
     })
 
     await invalidateCache(CACHE_KEYS.ADMIN_STATS)
-    await invalidateCachePattern('cache:slots:*')
-
     return NextResponse.json(appointment)
   } catch {
     return NextResponse.json({ error: 'Invalid data' }, { status: 400 })

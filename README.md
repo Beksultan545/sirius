@@ -44,6 +44,7 @@ docker-compose up --build
 |-----|-------|--------|
 | Админ | admin@dental.kz | admin123 |
 | Пациент | patient@test.kz | patient123 |
+| Врач | aigerim.seitkalieva@dental.kz | doctor123 |
 
 ## Курс модульдері
 
