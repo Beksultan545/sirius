@@ -28,7 +28,7 @@ npm run worker
 
 # Терминал 4: App
 npm run dev
-```
+```.
 
 ## Docker (барлық сервистер)
 
