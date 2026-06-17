@@ -4,6 +4,7 @@ Full-stack веб-платформа: онлайн-запись, админ-па
 
 ## Техникалық стек
 
+
 - Next.js 14, TypeScript, Tailwind, shadcn/ui
 - SQLite + Prisma (индекстер, триггерлер, транзакциялар)
 - Redis (кэштеу)
