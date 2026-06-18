@@ -63,6 +63,8 @@ docker-compose up --build
 - `POST /api/integrations/odoo/sync` — Odoo синхрондау
 - `POST /api/webhooks/payment` — төлем webhook
 
+
+  
 ## Құжаттама
 
 - [Техникалық тапсырма](docs/TZ.md)
